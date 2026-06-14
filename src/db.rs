@@ -1,5 +1,5 @@
-use sqlx::postgres::PgPool;
 use crate::config::AppConfig;
+use sqlx::postgres::PgPool;
 
 pub async fn create_pool(config: &AppConfig) -> Result<PgPool, anyhow::Error> {
     let pool = PgPool::connect(&config.database_url).await?;
@@ -25,14 +25,12 @@ pub async fn seed(pool: &PgPool) -> Result<(), anyhow::Error> {
 
     let password_hash = bcrypt::hash("password123", bcrypt::DEFAULT_COST)?;
 
-    sqlx::query(
-        "INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3)"
-    )
-    .bind("test")
-    .bind("test@example.com")
-    .bind(&password_hash)
-    .execute(pool)
-    .await?;
+    sqlx::query("INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3)")
+        .bind("test")
+        .bind("test@example.com")
+        .bind(&password_hash)
+        .execute(pool)
+        .await?;
 
     tracing::info!("Seed complete. Created user: test / test@example.com / password123");
 

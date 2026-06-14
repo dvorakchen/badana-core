@@ -20,3 +20,4 @@ uuid = { version = "1", features = ["serde", "v4"] }
 chrono = { version = "0.4", features = ["serde"] }
 anyhow = "1"
 time = "0.3"
+wasmtime = "45.0.1"

@@ -1,6 +1,6 @@
-use axum::{extract::State, middleware::Next, response::Response};
 use axum::extract::Request;
 use axum::http::StatusCode;
+use axum::{extract::State, middleware::Next, response::Response};
 use jsonwebtoken::{DecodingKey, Validation};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -47,7 +47,9 @@ pub async fn auth_middleware(
 
     let user_id = Uuid::parse_str(&claims.sub).map_err(|_| StatusCode::UNAUTHORIZED)?;
 
-    request.extensions_mut().insert(AuthenticatedUser { user_id });
+    request
+        .extensions_mut()
+        .insert(AuthenticatedUser { user_id });
 
     Ok(next.run(request).await)
 }

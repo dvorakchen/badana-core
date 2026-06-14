@@ -4,18 +4,27 @@ mod errors;
 mod handlers;
 mod middleware;
 mod models;
+mod plugin;
 mod routes;
 
 use std::net::SocketAddr;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
+use crate::plugin::PluginManager;
+
 pub struct App {
     config: config::AppConfig,
+    plugin_manager: PluginManager,
 }
 
 impl App {
-    pub fn new(config: config::AppConfig) -> Self {
-        Self { config }
+    pub fn new(config: config::AppConfig) -> anyhow::Result<Self> {
+        let plugin_manager = PluginManager::new()?;
+        Ok(Self {
+            config,
+
+            plugin_manager,
+        })
     }
 
     pub async fn run(self) -> anyhow::Result<()> {

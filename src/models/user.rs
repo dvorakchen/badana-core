@@ -15,7 +15,10 @@ pub struct User {
 }
 
 impl User {
-    pub async fn find_by_login(pool: &sqlx::PgPool, login: &str) -> Result<Option<Self>, sqlx::Error> {
+    pub async fn find_by_login(
+        pool: &sqlx::PgPool,
+        login: &str,
+    ) -> Result<Option<Self>, sqlx::Error> {
         sqlx::query_as::<_, User>(
             "SELECT id, username, email, password_hash, created_at, updated_at FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)"
         )
