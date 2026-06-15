@@ -1,6 +1,5 @@
 use axum::{Extension, Json, extract::State};
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
-use chrono::{Duration, Utc};
 use jsonwebtoken::{EncodingKey, Header};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -32,7 +31,7 @@ pub async fn login(
         .await
         .map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
 
-    let user = match user {
+    let mut user = match user {
         Some(u) => u,
         None => return Err(AppError::Unauthorized("Invalid email or password".into())),
     };
@@ -41,11 +40,13 @@ pub async fn login(
         return Err(AppError::Unauthorized("Invalid email or password".into()));
     }
 
-    let now = Utc::now();
+    const EXPIRE_DURATION: time::Duration = time::Duration::weeks(1);
+
+    let now = time::UtcDateTime::now();
     let claims = Claims {
         sub: user.id.to_string(),
-        exp: (now + chrono::Duration::hours(24)).timestamp() as usize,
-        iat: now.timestamp() as usize,
+        exp: (now + EXPIRE_DURATION).unix_timestamp() as usize,
+        iat: now.unix_timestamp() as usize,
     };
 
     let token = jsonwebtoken::encode(
@@ -59,18 +60,12 @@ pub async fn login(
         .http_only(true)
         .same_site(SameSite::Lax)
         .path("/")
-        .max_age(time::Duration::hours(24))
+        .max_age(EXPIRE_DURATION)
         .build();
 
-    let body = json!({
-        "user": {
-            "id": user.id,
-            "username": user.username,
-            "email": user.email,
-        }
-    });
+    user.hide_password();
 
-    Ok((jar.add(cookie), Json(body)))
+    Ok((jar.add(cookie), Json(json!(user))))
 }
 
 pub async fn me(
@@ -81,13 +76,8 @@ pub async fn me(
         .await
         .map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
 
-    let user = user.ok_or_else(|| AppError::NotFound("User not found".into()))?;
+    let mut user = user.ok_or_else(|| AppError::NotFound("User not found".into()))?;
+    user.hide_password();
 
-    Ok(Json(json!({
-        "user": {
-            "id": user.id,
-            "username": user.username,
-            "email": user.email,
-        }
-    })))
+    Ok(Json(json!(user)))
 }

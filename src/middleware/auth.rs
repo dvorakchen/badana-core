@@ -1,6 +1,7 @@
 use axum::extract::Request;
 use axum::http::StatusCode;
 use axum::{extract::State, middleware::Next, response::Response};
+use axum_extra::extract::cookie::Cookie;
 use jsonwebtoken::{DecodingKey, Validation};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -23,19 +24,26 @@ pub async fn auth_middleware(
     mut request: Request,
     next: Next,
 ) -> Result<Response, StatusCode> {
+    let get_token = |cookies: &str| {
+        Cookie::split_parse(cookies)
+            .filter_map(|cookie| {
+                if let Ok(cookie) = cookie
+                    && cookie.name() == "token"
+                {
+                    Some(cookie.value().to_string())
+                } else {
+                    None
+                }
+            })
+            .next()
+    };
+
     let token = request
         .headers()
         .get(axum::http::header::COOKIE)
         .and_then(|v| v.to_str().ok())
-        .and_then(|cookies| {
-            cookies.split(';').find_map(|c| {
-                let c = c.trim();
-                c.strip_prefix("token=")
-            })
-        })
-        .map(|t| t.to_string());
-
-    let token = token.ok_or(StatusCode::UNAUTHORIZED)?;
+        .and_then(get_token)
+        .ok_or(StatusCode::UNAUTHORIZED)?;
 
     let claims = jsonwebtoken::decode::<Claims>(
         &token,
